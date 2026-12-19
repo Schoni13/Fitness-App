@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fitness">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Fitness</title>
+</head>
+<body>
+<header class="top">
+  <h1 id="pageTitle">Heute</h1>
+</header>
+
+<main>
+  <!-- HEUTE / EINHEITEN -->
+  <section id="view-today" class="view active">
+    <div class="stats" id="stats"></div>
+    <h2>Plan für heute</h2>
+    <div id="todayPlan"></div>
+    <div class="row-between">
+      <h2>Einheiten</h2>
+      <button class="btn primary small" id="btnNewSession">+ Neue Einheit</button>
+    </div>
+    <div id="sessionList"></div>
+  </section>
+
+  <!-- TIMER -->
+  <section id="view-timer" class="view">
+    <div id="timerSetup">
+      <div class="card">
+        <label class="field"><span>Training</span>
+          <div class="stepper" data-target="tWork" data-step="5" data-min="5">
+            <button type="button" data-d="-1">−</button><input id="tWork" type="text" inputmode="numeric" value="0:40"><button type="button" data-d="1">+</button>
+          </div>
+        </label>
+        <label class="field"><span>Pause</span>
+          <div class="stepper" data-target="tRest" data-step="5" data-min="0">
+            <button type="button" data-d="-1">−</button><input id="tRest" type="text" inputmode="numeric" value="0:20"><button type="button" data-d="1">+</button>
+          </div>
+        </label>
+        <label class="field"><span>Intervalle</span>
+          <div class="stepper" data-target="tRounds" data-step="1" data-min="1" data-plain="1">
+            <button type="button" data-d="-1">−</button><input id="tRounds" type="number" inputmode="numeric" value="8" min="1"><button type="button" data-d="1">+</button>
+          </div>
+        </label>
+        <label class="field"><span>Vorlauf</span>
+          <div class="stepper" data-target="tPrep" data-step="5" data-min="0">
+            <button type="button" data-d="-1">−</button><input id="tPrep" type="text" inputmode="numeric" value="0:10"><button type="button" data-d="1">+</button>
+          </div>
+        </label>
+        <p class="muted center" id="tTotal"></p>
+      </div>
+      <button class="btn primary big" id="btnStartTimer">Start</button>
+      <div class="row-between">
+        <h2>Vorlagen</h2>
+        <button class="btn small" id="btnSavePreset">Als Vorlage speichern</button>
+      </div>
+      <div id="presetList"></div>
+    </div>
+
+    <div id="timerRun" class="hidden">
+      <div class="phase" id="phaseLabel">Bereit</div>
+      <div class="clock" id="clock">0:00</div>
+      <div class="round" id="roundLabel"></div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="run-buttons">
+        <button class="btn" id="btnPause">Pause</button>
+        <button class="btn" id="btnSkip">Weiter ⏭</button>
+        <button class="btn danger" id="btnStop">Stopp</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="view-plan" class="view">
+    <p class="muted">Wochenplan: Tippe auf einen Tag, um Training hinzuzufügen.</p>
+    <div id="planWeek"></div>
+  </section>
+
+  <!-- MEHR -->
+  <section id="view-more" class="view">
+    <div class="card">
+      <h3>Datensicherung</h3>
+      <p class="muted">Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung (z.&nbsp;B. in die Dateien-App), damit nichts verloren geht. So kannst du die Daten auch vom iPhone aufs iPad übertragen.</p>
+      <button class="btn" id="btnExport">Sicherung exportieren</button>
+      <label class="btn">Sicherung importieren<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+    </div>
+    <div class="card">
+      <h3>Timer</h3>
+      <label class="check"><input type="checkbox" id="optSound" checked> Töne</label>
+      <label class="check"><input type="checkbox" id="optVoice"> Sprachansage (letzte 3 Sekunden zählen)</label>
+    </div>
+    <div class="card">
+      <h3>Alle Daten löschen</h3>
+      <button class="btn danger" id="btnWipe">Alles löschen</button>
+    </div>
+    <p class="muted center">Version 1.0</p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-view="today" class="active"><span>📋</span>Heute</button>
+  <button data-view="timer"><span>⏱️</span>Timer</button>
+  <button data-view="plan"><span>🗓️</span>Plan</button>
+  <button data-view="more"><span>⚙️</span>Mehr</button>
+</nav>
+
+<!-- Dialog: Einheit -->
+<dialog id="dlgSession">
+  <form method="dialog" id="formSession">
+    <h3 id="dlgSessionTitle">Neue Einheit</h3>
+    <label class="field col"><span>Titel</span><input name="title" required placeholder="z. B. Oberkörper, Laufen"></label>
+    <div class="grid2">
+      <label class="field col"><span>Datum</span><input name="date" type="date" required></label>
+      <label class="field col"><span>Dauer (Min.)</span><input name="duration" type="number" min="0" inputmode="numeric"></label>
+    </div>
+    <label class="field col"><span>Art</span>
+      <select name="type">
+        <option>Kraft</option><option>Ausdauer</option><option>Intervall</option><option>Mobilität</option><option>Sonstiges</option>
+      </select>
+    </label>
+    <div class="row-between"><span class="lbl">Übungen</span><button type="button" class="btn small" id="btnAddExercise">+ Übung</button></div>
+    <div id="exerciseRows"></div>
+    <label class="field col"><span>Notizen</span><textarea name="notes" rows="2"></textarea></label>
+    <label class="check"><input type="checkbox" name="done" checked> Erledigt</label>
+    <div class="dlg-buttons">
+      <button type="button" class="btn danger hidden" id="btnDeleteSession">Löschen</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn" formnovalidate>Abbrechen</button>
+      <button value="ok" class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog: Planeintrag -->
+<dialog id="dlgPlan">
+  <form method="dialog" id="formPlan">
+    <h3 id="dlgPlanTitle">Training planen</h3>
+    <label class="field col"><span>Titel</span><input name="title" required placeholder="z. B. Beine, 5 km Lauf"></label>
+    <label class="field col"><span>Art</span>
+      <select name="type">
+        <option>Kraft</option><option>Ausdauer</option><option>Intervall</option><option>Mobilität</option><option>Sonstiges</option>
+      </select>
+    </label>
+    <label class="field col"><span>Timer-Vorlage (optional)</span><select name="preset"></select></label>
+    <div class="row-between"><span class="lbl">Übungen</span><button type="button" class="btn small" id="btnAddPlanExercise">+ Übung</button></div>
+    <div id="planExerciseRows"></div>
+    <label class="field col"><span>Notizen</span><textarea name="notes" rows="2"></textarea></label>
+    <div class="dlg-buttons">
+      <button type="button" class="btn danger hidden" id="btnDeletePlan">Löschen</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn" formnovalidate>Abbrechen</button>
+      <button value="ok" class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

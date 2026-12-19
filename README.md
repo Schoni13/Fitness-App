@@ -1,0 +1,13 @@
+# Fitness
+
+Persönliche Fitness-App als Web-App (PWA) für iPhone und iPad.
+
+- Einheiten anlegen und tracken (Übungen, Sätze, Wiederholungen, Gewicht)
+- Intervall-Timer mit einstellbarer Trainings-, Pausen- und Vorlaufzeit sowie Anzahl der Intervalle
+- Wochen-Trainingsplan
+
+Alle Daten bleiben lokal im Browser des Geräts (localStorage). Sicherung über „Mehr → Sicherung exportieren“.
+
+**Installieren:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+
+**Update veröffentlichen:** `VERSION` in `sw.js` erhöhen, damit Geräte die neue Version laden.
