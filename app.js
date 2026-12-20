@@ -60,7 +60,7 @@ function startOfWeek(d = new Date()) {
 }
 
 /* ---------- Navigation ---------- */
-const TITLES = { today: 'Heute', timer: 'Intervall-Timer', plan: 'Trainingsplan', more: 'Einstellungen' };
+const TITLES = { today: 'Heute', workouts: 'Trainings', timer: 'Intervall-Timer', plan: 'Trainingsplan', more: 'Einstellungen' };
 function show(view) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -78,6 +78,7 @@ function render() {
   renderPresets();
   renderPlan();
   updateTotal();
+  if (typeof renderWorkouts === 'function') renderWorkouts();
 }
 
 function renderStats() {
@@ -101,15 +102,19 @@ function renderTodayPlan() {
   $('#todayPlan').innerHTML = entries.map(e => {
     const isDone = db.sessions.some(s => s.planId === e.id && s.date === today && s.done);
     const preset = db.presets.find(p => p.id === e.preset);
+    const wo = (db.workouts || []).find(w => w.id === e.workout);
     return `<div class="item ${isDone ? 'done' : ''}" data-plan="${e.id}">
       <div class="main"><div class="t">${esc(e.title)}</div>
-      <div class="s">${esc(e.type)}${e.exercises?.length ? ' · ' + e.exercises.length + (e.exercises.length===1?' Übung':' Übungen') : ''}${preset ? ' · ⏱ ' + esc(preset.name) : ''}</div></div>
+      <div class="s">${esc(e.type)}${e.exercises?.length ? ' · ' + e.exercises.length + (e.exercises.length===1?' Übung':' Übungen') : ''}${wo ? ' · 🏋️ ' + esc(wo.name) : ''}${preset ? ' · ⏱ ' + esc(preset.name) : ''}</div></div>
+      ${wo && !isDone ? `<button class="btn small primary" data-wstart="${wo.id}">▶ Start</button>` : ''}
       ${preset && !isDone ? `<button class="btn small" data-timer="${preset.id}">⏱ Timer</button>` : ''}
       ${isDone ? '<span class="badge">✓ erledigt</span>' : `<button class="btn small primary" data-log="${e.id}">Erledigt</button>`}
     </div>`;
   }).join('');
 }
 $('#todayPlan').addEventListener('click', ev => {
+  const w = ev.target.closest('[data-wstart]');
+  if (w) { startWorkout(w.dataset.wstart, w.closest('[data-plan]').dataset.plan); return; }
   const t = ev.target.closest('[data-timer]');
   if (t) { applyPreset(t.dataset.timer); show('timer'); timerPlanId = t.closest('[data-plan]').dataset.plan; return; }
   const l = ev.target.closest('[data-log]');
@@ -121,7 +126,9 @@ $('#todayPlan').addEventListener('click', ev => {
 function fromPlan(e) {
   return {
     title: e.title, type: e.type, notes: e.notes || '', planId: e.id,
-    exercises: (e.exercises || []).map(x => ({ ...x })),
+    exercises: (e.exercises?.length ? e.exercises : ((db.workouts || []).find(w => w.id === e.workout)?.items || [])
+      .map(it => ({ name: it.name, sets: String(it.sets), reps: it.kind === 'time' ? it.seconds + ' s' : String(it.reps), weight: it.weight || '' })))
+      .map(x => ({ ...x })),
   };
 }
 
@@ -211,8 +218,9 @@ function renderPlan() {
       <div class="day-head"><b>${name}${i === wd ? ' · heute' : ''}</b><button class="btn small" data-add="${i}">+</button></div>
       ${entries.length ? entries.map(e => {
         const p = db.presets.find(x => x.id === e.preset);
+        const wo = (db.workouts || []).find(x => x.id === e.workout);
         return `<div class="plan-entry" data-day="${i}" data-entry="${e.id}"><div class="main"><b>${esc(e.title)}</b>
-          <div class="muted">${esc(e.type)}${e.exercises?.length ? ' · ' + e.exercises.length + (e.exercises.length===1?' Übung':' Übungen') : ''}${p ? ' · ⏱ ' + esc(p.name) : ''}</div></div></div>`;
+          <div class="muted">${esc(e.type)}${e.exercises?.length ? ' · ' + e.exercises.length + (e.exercises.length===1?' Übung':' Übungen') : ''}${wo ? ' · 🏋️ ' + esc(wo.name) : ''}${p ? ' · ⏱ ' + esc(p.name) : ''}</div></div></div>`;
       }).join('') : '<div class="muted" style="padding-top:6px">Ruhetag</div>'}
     </div>`;
   }).join('');
@@ -225,6 +233,8 @@ function openPlan(day, entry) {
   formP.title.value = entry?.title || ''; formP.type.value = entry?.type || 'Kraft'; formP.notes.value = entry?.notes || '';
   formP.preset.innerHTML = '<option value="">– keine –</option>' + db.presets.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   formP.preset.value = entry?.preset || '';
+  formP.workout.innerHTML = '<option value="">– keins –</option>' + (db.workouts || []).map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
+  formP.workout.value = entry?.workout || '';
   fillExercises($('#planExerciseRows'), entry?.exercises);
   $('#btnDeletePlan').classList.toggle('hidden', !entry);
   dlgP.returnValue = '';
@@ -240,7 +250,7 @@ $('#btnAddPlanExercise').onclick = () => { $('#planExerciseRows').appendChild(ex
 dlgP.addEventListener('close', () => {
   if (dlgP.returnValue !== 'ok' || !planCtx) return;
   const data = { title: formP.title.value.trim(), type: formP.type.value, notes: formP.notes.value.trim(),
-    preset: formP.preset.value, exercises: readExercises($('#planExerciseRows')) };
+    preset: formP.preset.value, workout: formP.workout.value, exercises: readExercises($('#planExerciseRows')) };
   if (planCtx.entry) Object.assign(planCtx.entry, data);
   else (db.plan[planCtx.day] ||= []).push(Object.assign({ id: uid() }, data));
   save(); render();

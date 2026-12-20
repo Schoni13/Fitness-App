@@ -123,3 +123,39 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
   #planWeek { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #planWeek .day { margin-bottom: 0; }
 }
+
+/* Trainings zusammenstellen */
+.add-row { display: flex; gap: 8px; margin: 8px 0 4px; }
+.add-row select { flex: 1; }
+.w-item { background: var(--card2); border-radius: 12px; padding: 10px; margin-top: 8px; }
+.w-head { display: flex; align-items: center; gap: 6px; }
+.w-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #062b14; font-size: 13px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.w-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-head button { border: 0; background: #333846; color: var(--text); width: 34px; height: 34px; border-radius: 8px; font-size: 15px; }
+.w-head button:disabled { opacity: .3; }
+.w-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.w-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.w-fields input { padding: 7px 6px; font-size: 15px; text-align: center; }
+
+/* Geführtes Training */
+#workoutRun { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: calc(60px + var(--safe-t)) 20px calc(20px + var(--safe-b));
+  background: var(--bg); transition: background .3s; }
+#workoutRun.work { background: #3b1512; }
+#workoutRun.rest { background: #0f2540; }
+#workoutRun.prep { background: #3a2c0c; }
+#workoutRun.finished { background: #0e3320; }
+#workoutRun.work .phase { color: var(--work); }
+#workoutRun.rest .phase { color: var(--rest); }
+#workoutRun.prep .phase { color: var(--prep); }
+#workoutRun.finished .phase { color: var(--accent); }
+.wr-top { position: absolute; top: calc(12px + var(--safe-t)); left: 16px; right: 16px; display: flex;
+  justify-content: space-between; align-items: center; color: var(--muted); }
+.wr-name { font-size: 30px; font-weight: 700; margin-top: 8px; }
+.wr-detail { color: var(--muted); font-size: 17px; min-height: 1.4em; }
+.wr-upnext { margin-top: 18px; color: var(--muted); font-size: 16px; }
+#workoutRun .clock { font-size: min(30vw, 220px); }
+#wrBar { height: 100%; width: 0; background: var(--text); transition: width .3s; }
+#workoutRun .run-buttons .btn.primary { min-width: 160px; }
+#wrPrev:disabled { opacity: .3; }

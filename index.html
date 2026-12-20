@@ -32,6 +32,20 @@
     <div id="sessionList"></div>
   </section>
 
+  <!-- TRAININGS -->
+  <section id="view-workouts" class="view">
+    <div class="row-between">
+      <h2>Meine Trainings</h2>
+      <button class="btn primary small" id="btnNewWorkout">+ Training</button>
+    </div>
+    <div id="workoutList"></div>
+    <div class="row-between">
+      <h2>Übungen</h2>
+      <button class="btn small" id="btnNewExercise">+ Übung</button>
+    </div>
+    <div id="exerciseLib"></div>
+  </section>
+
   <!-- TIMER -->
   <section id="view-timer" class="view">
     <div id="timerSetup">
@@ -108,6 +122,7 @@
 
 <nav class="tabs">
   <button data-view="today" class="active"><span>📋</span>Heute</button>
+  <button data-view="workouts"><span>🏋️</span>Trainings</button>
   <button data-view="timer"><span>⏱️</span>Timer</button>
   <button data-view="plan"><span>🗓️</span>Plan</button>
   <button data-view="more"><span>⚙️</span>Mehr</button>
@@ -150,6 +165,7 @@
         <option>Kraft</option><option>Ausdauer</option><option>Intervall</option><option>Mobilität</option><option>Sonstiges</option>
       </select>
     </label>
+    <label class="field col"><span>Training (optional)</span><select name="workout"></select></label>
     <label class="field col"><span>Timer-Vorlage (optional)</span><select name="preset"></select></label>
     <div class="row-between"><span class="lbl">Übungen</span><button type="button" class="btn small" id="btnAddPlanExercise">+ Übung</button></div>
     <div id="planExerciseRows"></div>
@@ -163,6 +179,73 @@
   </form>
 </dialog>
 
+<!-- Dialog: Übung -->
+<dialog id="dlgExercise">
+  <form method="dialog" id="formExercise">
+    <h3 id="dlgExerciseTitle">Neue Übung</h3>
+    <label class="field col"><span>Name</span><input name="name" required placeholder="z. B. Liegestütze"></label>
+    <label class="field col"><span>Art</span>
+      <select name="kind"><option value="reps">Wiederholungen</option><option value="time">Zeit (Sekunden)</option></select>
+    </label>
+    <div class="grid2">
+      <label class="field col"><span>Sätze</span><input name="sets" type="number" min="1" inputmode="numeric" value="3"></label>
+      <label class="field col reps-only"><span>Wiederholungen</span><input name="reps" type="number" min="1" inputmode="numeric" value="10"></label>
+      <label class="field col time-only"><span>Dauer (Sek.)</span><input name="seconds" type="number" min="5" inputmode="numeric" value="30"></label>
+      <label class="field col"><span>Gewicht (kg, optional)</span><input name="weight" inputmode="decimal"></label>
+      <label class="field col"><span>Pause nach Satz (Sek.)</span><input name="rest" type="number" min="0" inputmode="numeric" value="60"></label>
+    </div>
+    <label class="field col"><span>Hinweise zur Ausführung</span><textarea name="notes" rows="2"></textarea></label>
+    <div class="dlg-buttons">
+      <button type="button" class="btn danger hidden" id="btnDeleteExercise">Löschen</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn" formnovalidate>Abbrechen</button>
+      <button value="ok" class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog: Training zusammenstellen -->
+<dialog id="dlgWorkout">
+  <form method="dialog" id="formWorkout">
+    <h3 id="dlgWorkoutTitle">Neues Training</h3>
+    <label class="field col"><span>Name</span><input name="name" required placeholder="z. B. Ganzkörper, Push-Tag"></label>
+    <span class="lbl">Übungen in Reihenfolge</span>
+    <div id="workoutItems"></div>
+    <div class="add-row">
+      <select id="wAddSelect"></select>
+      <button type="button" class="btn small primary" id="btnWAdd">Hinzufügen</button>
+    </div>
+    <div class="grid2">
+      <label class="field col"><span>Pause zwischen Übungen (Sek.)</span><input name="restBetween" type="number" min="0" inputmode="numeric" value="90"></label>
+      <label class="field col"><span>Vorlauf (Sek.)</span><input name="prep" type="number" min="0" inputmode="numeric" value="10"></label>
+    </div>
+    <div class="dlg-buttons">
+      <button type="button" class="btn danger hidden" id="btnDeleteWorkout">Löschen</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn" formnovalidate>Abbrechen</button>
+      <button value="ok" class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Geführtes Training -->
+<div id="workoutRun" class="hidden">
+  <div class="wr-top"><span id="wrProgress"></span><button class="btn small danger" id="wrStop">Beenden</button></div>
+  <div class="phase" id="wrPhase"></div>
+  <div class="wr-name" id="wrName"></div>
+  <div class="round" id="wrSet"></div>
+  <div class="clock" id="wrClock"></div>
+  <div class="wr-detail" id="wrDetail"></div>
+  <div class="progress"><div id="wrBar"></div></div>
+  <div class="run-buttons">
+    <button class="btn" id="wrPrev">⏮</button>
+    <button class="btn" id="wrPause">Pause</button>
+    <button class="btn primary" id="wrNext">Fertig ✓</button>
+  </div>
+  <div class="wr-upnext" id="wrUpNext"></div>
+</div>
+
 <script src="app.js"></script>
+<script src="workouts.js"></script>
 </body>
 </html>
