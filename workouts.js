@@ -35,7 +35,7 @@ function ensureWorkoutData() {
   }
 }
 function itemFromExercise(e) {
-  return { exId: e.id, name: e.name, kind: e.kind, sets: e.sets, reps: e.reps, seconds: e.seconds, weight: e.weight, rest: e.rest, notes: e.notes || '' };
+  return { exId: e.id, name: e.name, anim: e.anim || '', kind: e.kind, sets: e.sets, reps: e.reps, seconds: e.seconds, weight: e.weight, rest: e.rest, notes: e.notes || '' };
 }
 function itemSummary(it) {
   const amount = it.kind === 'time' ? `${it.sets} × ${fmtTime(it.seconds)}` : `${it.sets} × ${it.reps}`;
@@ -66,6 +66,7 @@ function renderWorkouts() {
     <div class="item" data-exid="${e.id}">
       <div class="main"><div class="t">${esc(e.name)}</div><div class="s">${itemSummary(e)} · Pause ${e.rest} s</div></div>
       <span class="badge">${e.kind === 'time' ? 'Zeit' : 'Wdh.'}</span>
+      <button class="btn-info" data-info="${e.id}" aria-label="Ausführung anzeigen">i</button>
     </div>`).join('') : '<div class="empty">Keine Übungen.</div>';
 }
 $('#workoutList').addEventListener('click', ev => {
@@ -75,9 +76,30 @@ $('#workoutList').addEventListener('click', ev => {
   if (it) openWorkout(db.workouts.find(w => w.id === it.dataset.wid));
 });
 $('#exerciseLib').addEventListener('click', ev => {
+  const inf = ev.target.closest('[data-info]');
+  if (inf) return showInfo(db.exercises.find(e => e.id === inf.dataset.info));
   const it = ev.target.closest('[data-exid]');
   if (it) openExercise(db.exercises.find(e => e.id === it.dataset.exid));
 });
+
+/* ---------- Info: Männchen zeigt die Übung ---------- */
+function exerciseOf(x) { return (x && x.exId && db.exercises.find(e => e.id === x.exId)) || x; }
+function animKeyOf(x) { const ex = exerciseOf(x); return animFor({ name: ex?.name || x?.name, anim: x?.anim || ex?.anim }); }
+const dlgI = $('#dlgInfo');
+let infoFig = null;
+function showInfo(x) {
+  if (!x) return;
+  const ex = exerciseOf(x), key = animKeyOf(x), def = ANIMS[key];
+  $('#infoTitle').textContent = x.name || ex.name;
+  $('#infoList').innerHTML = def.info.length ? def.info.map(t => `<li>${esc(t)}</li>`).join('')
+    : '<li>Für diese Übung gibt es noch keine passende Animation. Unter „Übung bearbeiten“ kannst du eine Bewegung auswählen.</li>';
+  const notes = x.notes || ex.notes;
+  $('#infoNotes').textContent = notes ? 'Deine Hinweise: ' + notes : '';
+  if (infoFig) infoFig.stop();
+  infoFig = createFigure($('#infoFig'), key);
+  dlgI.showModal();
+}
+dlgI.addEventListener('close', () => { if (infoFig) { infoFig.stop(); infoFig = null; } });
 
 /* ---------- Dialog Übung ---------- */
 const dlgE = $('#dlgExercise'), formE = $('#formExercise');
@@ -88,6 +110,14 @@ function syncKind() {
   $$('.time-only', formE).forEach(el => el.classList.toggle('hidden', !time));
 }
 formE.kind.addEventListener('change', syncKind);
+let previewFig = null;
+function updateAnimPreview() {
+  if (previewFig) previewFig.stop();
+  previewFig = createFigure($('#exAnimPreview'), animFor({ name: formE.name.value, anim: formE.anim.value }));
+}
+formE.anim.addEventListener('change', updateAnimPreview);
+formE.name.addEventListener('input', () => { if (!formE.anim.value) updateAnimPreview(); });
+dlgE.addEventListener('close', () => { if (previewFig) { previewFig.stop(); previewFig = null; } });
 function openExercise(e, cb) {
   editingExercise = e || null; exerciseCallback = cb || null;
   const v = e || { name: '', kind: 'reps', sets: 3, reps: 10, seconds: 30, weight: '', rest: 60, notes: '' };
@@ -95,7 +125,11 @@ function openExercise(e, cb) {
   formE.name.value = v.name; formE.kind.value = v.kind; formE.sets.value = v.sets;
   formE.reps.value = v.reps || 10; formE.seconds.value = v.seconds || 30;
   formE.weight.value = v.weight || ''; formE.rest.value = v.rest ?? 60; formE.notes.value = v.notes || '';
+  formE.anim.innerHTML = '<option value="">Automatisch (nach Name)</option>' +
+    Object.entries(ANIMS).map(([k, d]) => `<option value="${k}">${esc(d.label)}</option>`).join('');
+  formE.anim.value = v.anim || '';
   syncKind();
+  updateAnimPreview();
   $('#btnDeleteExercise').classList.toggle('hidden', !e);
   dlgE.returnValue = '';
   dlgE.showModal();
@@ -109,11 +143,14 @@ dlgE.addEventListener('close', () => {
     reps: Math.max(1, parseInt(formE.reps.value, 10) || 1),
     seconds: Math.max(5, parseInt(formE.seconds.value, 10) || 30),
     weight: formE.weight.value.trim(), rest: Math.max(0, parseInt(formE.rest.value, 10) || 0),
-    notes: formE.notes.value.trim(),
+    notes: formE.notes.value.trim(), anim: formE.anim.value,
   };
   let ex = editingExercise;
-  if (ex) Object.assign(ex, data);
-  else { ex = Object.assign({ id: uid() }, data); db.exercises.push(ex); }
+  if (ex) {
+    Object.assign(ex, data);
+    // Name und Animation in Trainings mitziehen
+    db.workouts.forEach(w => w.items.forEach(it => { if (it.exId === ex.id) { it.name = ex.name; it.anim = ex.anim; it.kind = ex.kind; } }));
+  } else { ex = Object.assign({ id: uid() }, data); db.exercises.push(ex); }
   save(); render();
   if (exerciseCallback) exerciseCallback(ex);
 });
@@ -139,6 +176,7 @@ function drawItems() {
     <div class="w-item" data-i="${i}">
       <div class="w-head">
         <span class="w-num">${i + 1}</span><b class="w-name">${esc(it.name)}</b>
+        <button type="button" class="btn-info" data-act="info" aria-label="Ausführung anzeigen">i</button>
         <button type="button" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="Nach oben">▲</button>
         <button type="button" data-act="down" ${i === draftItems.length - 1 ? 'disabled' : ''} aria-label="Nach unten">▼</button>
         <button type="button" data-act="del" aria-label="Entfernen">×</button>
@@ -165,6 +203,7 @@ $('#workoutItems').addEventListener('click', ev => {
   if (b.dataset.act === 'up' && i > 0) [draftItems[i - 1], draftItems[i]] = [draftItems[i], draftItems[i - 1]];
   if (b.dataset.act === 'down' && i < draftItems.length - 1) [draftItems[i + 1], draftItems[i]] = [draftItems[i], draftItems[i + 1]];
   if (b.dataset.act === 'del') draftItems.splice(i, 1);
+  if (b.dataset.act === 'info') return showInfo(draftItems[i]);
   drawItems();
 });
 $('#btnWAdd').onclick = () => {
@@ -258,6 +297,14 @@ function enterStep(i) {
   wr.remaining = st.dur || 0;
   wr.endAt = Date.now() + (st.dur || 0) * 1000;
   wrEl.className = st.type === 'work' ? 'work' : st.type;
+  const figItem = st.type === 'rest' ? st.next : it, figKey = animKeyOf(figItem), dim = st.type !== 'work';
+  if (!wr.fig || wr.figKey !== figKey || wr.figDim !== dim) {
+    if (wr.fig) wr.fig.stop();
+    wr.fig = createFigure($('#wrFig'), figKey, { dim, speed: dim ? 0.6 : 1 });
+    wr.figKey = figKey; wr.figDim = dim;
+  }
+  wr.fig.paused = false;
+  $('#wrFig').classList.remove('hidden');
   $('#wrPause').textContent = 'Pause';
   $('#wrPause').classList.toggle('hidden', !st.dur);
   $('#wrPrev').disabled = i === 0;
@@ -319,6 +366,8 @@ function wrFinish() {
   beep(1320, 0.2); setTimeout(() => beep(1320, 0.2), 250); setTimeout(() => beep(1760, 0.5), 500);
   say('Geschafft');
   wrEl.className = 'finished';
+  if (wr.fig) { wr.fig.stop(); wr.fig = null; }
+  $('#wrFig').classList.add('hidden');
   $('#wrPhase').textContent = 'Geschafft! 💪';
   $('#wrName').textContent = wr.w.name;
   $('#wrSet').textContent = `${wr.w.items.length} Übungen erledigt`;
@@ -332,7 +381,9 @@ function wrFinish() {
 }
 function wrClose(saveIt) {
   const r = wr;
-  clearInterval(wrTick); wr = null; keepAwake(false);
+  clearInterval(wrTick); keepAwake(false);
+  if (r && r.fig) r.fig.stop();
+  wr = null;
   wrEl.classList.add('hidden');
   $('#wrPrev').classList.remove('hidden');
   if (!r || !saveIt) return;
@@ -358,8 +409,10 @@ $('#wrPause').onclick = () => {
     unlockAudio();
     wr.endAt = Date.now() + wr.remaining * 1000; wr.paused = false;
     $('#wrPause').textContent = 'Pause'; keepAwake(true);
+    if (wr.fig) wr.fig.paused = false;
   } else {
     wr.remaining = (wr.endAt - Date.now()) / 1000; wr.paused = true;
+    if (wr.fig) wr.fig.paused = true;
     $('#wrPause').textContent = 'Weiter';
   }
 };

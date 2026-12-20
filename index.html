@@ -194,6 +194,8 @@
       <label class="field col"><span>Gewicht (kg, optional)</span><input name="weight" inputmode="decimal"></label>
       <label class="field col"><span>Pause nach Satz (Sek.)</span><input name="rest" type="number" min="0" inputmode="numeric" value="60"></label>
     </div>
+    <label class="field col"><span>Bewegung (Animation)</span><select name="anim" id="exAnimSelect"></select></label>
+    <div class="anim-preview" id="exAnimPreview"></div>
     <label class="field col"><span>Hinweise zur Ausführung</span><textarea name="notes" rows="2"></textarea></label>
     <div class="dlg-buttons">
       <button type="button" class="btn danger hidden" id="btnDeleteExercise">Löschen</button>
@@ -228,12 +230,24 @@
   </form>
 </dialog>
 
+<!-- Dialog: Übungs-Info -->
+<dialog id="dlgInfo">
+  <form method="dialog">
+    <h3 id="infoTitle"></h3>
+    <div class="info-fig" id="infoFig"></div>
+    <ul class="info-list" id="infoList"></ul>
+    <p class="muted" id="infoNotes"></p>
+    <div class="dlg-buttons"><span class="spacer"></span><button value="ok" class="btn primary">Schließen</button></div>
+  </form>
+</dialog>
+
 <!-- Geführtes Training -->
 <div id="workoutRun" class="hidden">
   <div class="wr-top"><span id="wrProgress"></span><button class="btn small danger" id="wrStop">Beenden</button></div>
   <div class="phase" id="wrPhase"></div>
   <div class="wr-name" id="wrName"></div>
   <div class="round" id="wrSet"></div>
+  <div class="wr-fig" id="wrFig"></div>
   <div class="clock" id="wrClock"></div>
   <div class="wr-detail" id="wrDetail"></div>
   <div class="progress"><div id="wrBar"></div></div>
@@ -246,6 +260,7 @@
 </div>
 
 <script src="app.js"></script>
+<script src="figures.js"></script>
 <script src="workouts.js"></script>
 </body>
 </html>

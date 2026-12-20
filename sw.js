@@ -1,6 +1,6 @@
 // Offline-Cache. Bei Änderungen an der App VERSION erhöhen.
-const VERSION = 'fitness-v2';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'workouts.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'fitness-v3';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'workouts.js', 'figures.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

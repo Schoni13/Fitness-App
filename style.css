@@ -159,3 +159,28 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 #wrBar { height: 100%; width: 0; background: var(--text); transition: width .3s; }
 #workoutRun .run-buttons .btn.primary { min-width: 160px; }
 #wrPrev:disabled { opacity: .3; }
+
+/* Strichmännchen */
+.figure { width: 100%; height: 100%; display: block; }
+.fg-limb { stroke: var(--text); stroke-width: 7; stroke-linecap: round; }
+.fg-limb.far { opacity: .45; }
+.fg-head { fill: var(--text); }
+.fg-ground { stroke: rgba(255,255,255,.18); stroke-width: 2; }
+.fg-prop { stroke: #8a92a3; stroke-linecap: round; }
+.fg-prop-fill { fill: #8a92a3; }
+.fg-plate { fill: var(--accent); }
+.fg-bar { stroke: #c9ced8; stroke-width: 4; stroke-linecap: round; }
+.fg-rope { stroke: var(--prep); stroke-width: 2.5; fill: none; }
+.figure.dim { opacity: .55; }
+
+.wr-fig { width: min(52vw, 30vh, 240px); aspect-ratio: 1; margin: 6px 0 -4px; }
+#workoutRun .clock { font-size: min(22vw, 14vh, 150px); margin: 4px 0; }
+#workoutRun .wr-name { font-size: 26px; }
+#workoutRun .progress { margin: 14px 0; }
+.info-fig { width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto; background: var(--card2); border-radius: 14px; }
+.info-list { padding-left: 20px; margin: 12px 0 4px; }
+.info-list li { margin-bottom: 6px; }
+.anim-preview { width: 120px; height: 120px; margin: 4px auto; background: var(--card2); border-radius: 12px; }
+.btn-info { border: 0; background: var(--card2); color: var(--rest); width: 36px; height: 36px; border-radius: 50%;
+  font-size: 18px; font-weight: 700; font-family: Georgia, serif; flex: none; }
+.w-head .btn-info { width: 34px; height: 34px; border-radius: 8px; background: #333846; }
